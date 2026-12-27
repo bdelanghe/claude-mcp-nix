@@ -26,7 +26,8 @@ add=$3
 jq=${JQ:-jq}
 
 mkdir -p "$(dirname "$f")" "$(dirname "$state")"
-[ -f "$f" ] || printf '{}\n' > "$f"
+# Missing or empty: jq prints nothing for an empty file and still succeeds.
+[ -s "$f" ] || printf '{}\n' > "$f"
 
 prev='[]'
 [ -f "$state" ] && prev=$(cat "$state")

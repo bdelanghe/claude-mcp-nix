@@ -57,6 +57,11 @@
           bash $merge fresh/cfg.json fresh/state.json '{"mcpServers":{"a":{"command":"x"}}}'
           jq -e '.mcpServers.a.command == "x"' fresh/cfg.json
 
+          # 5. An empty config file is treated like a missing one.
+          : > empty.json
+          bash $merge empty.json empty-state.json '{"mcpServers":{"a":{"command":"x"}}}'
+          jq -e '.mcpServers.a.command == "x"' empty.json
+
           touch $out
         '';
       });
