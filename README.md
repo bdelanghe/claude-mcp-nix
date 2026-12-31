@@ -39,7 +39,7 @@ programs.claudeMcp = {
 
 | client | file | shape |
 | --- | --- | --- |
-| Claude Code (user scope) | `$CLAUDE_CONFIG_DIR/.claude.json` | `mcpServers.<name> = { type = "stdio"; command; args; env; }` |
+| Claude Code (user scope) | `$CLAUDE_CONFIG_DIR/.claude.json`, or `~/.claude.json` when it is not set | `mcpServers.<name> = { type = "stdio"; command; args; env; }` |
 | Claude Desktop | `~/Library/Application Support/Claude/claude_desktop_config.json` | `mcpServers.<name> = { command; args; env; }` |
 
 `configFile` for each is an option; the Claude Code default follows
@@ -66,7 +66,9 @@ declares now or wrote before — it records the latter under
 
 `nix flake check` runs the merge against fixtures: a hand-added server
 survives, a previously-managed server that is no longer declared is removed,
-the operation is idempotent, an absent config file is created.
+the operation is idempotent, an absent or empty config file is filled. A second
+check runs the activation step as a dry run, which must write nothing. A third
+looks at the default path of Claude Code's file.
 
 ## Options
 
@@ -78,7 +80,7 @@ the operation is idempotent, an absent config file is created.
 | `programs.claudeMcp.servers.<name>.env` | attrs of str | `{ }` |
 | `programs.claudeMcp.servers.<name>.targets.claudeCode` | bool | `true` |
 | `programs.claudeMcp.servers.<name>.targets.claudeDesktop` | bool | `false` |
-| `programs.claudeMcp.claudeCode.configFile` | str | `$CLAUDE_CONFIG_DIR/.claude.json` |
+| `programs.claudeMcp.claudeCode.configFile` | str | `$CLAUDE_CONFIG_DIR/.claude.json`, or `~/.claude.json` when it is not set |
 | `programs.claudeMcp.claudeDesktop.enable` | bool | true when any server targets it |
 | `programs.claudeMcp.claudeDesktop.configFile` | str | the app's default path |
 | `programs.claudeMcp.stateDir` | str | `~/.local/state/claude-mcp` |

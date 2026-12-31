@@ -21,9 +21,10 @@ let
   # The activation for one target. Runs after writeBoundary like every other
   # merge-into-app-state script in the consuming config (claude-plugins,
   # claude-desktop): the launchers it points at must exist in the store first.
+  # `env`, because after $DRY_RUN_CMD a bare JQ=... would be read as a command.
   activationFor = { file, state, json }:
     config.lib.dag.entryAfter [ "writeBoundary" ] ''
-      JQ=${pkgs.jq}/bin/jq ${pkgs.bash}/bin/bash ${merge} \
+      $DRY_RUN_CMD ${pkgs.coreutils}/bin/env JQ=${pkgs.jq}/bin/jq ${pkgs.bash}/bin/bash ${merge} \
         ${lib.escapeShellArg file} ${lib.escapeShellArg state} ${lib.escapeShellArg json}
     '';
 
@@ -90,13 +91,14 @@ in
       configFile = mkOption {
         type = types.str;
         default =
-          let dir = config.home.sessionVariables.CLAUDE_CONFIG_DIR or "${config.home.homeDirectory}/.claude";
+          let dir = config.home.sessionVariables.CLAUDE_CONFIG_DIR or config.home.homeDirectory;
           in "${dir}/.claude.json";
-        defaultText = lib.literalExpression ''"''${CLAUDE_CONFIG_DIR or ~/.claude}/.claude.json"'';
+        defaultText = lib.literalExpression ''"''${CLAUDE_CONFIG_DIR or ~}/.claude.json"'';
         description = ''
           Claude Code's user-scope state file, where `mcpServers` lives.
           Follows `home.sessionVariables.CLAUDE_CONFIG_DIR` when the
-          consuming config sets it, so this needs no repetition.
+          consuming config sets it, so this needs no repetition. Without it
+          Claude Code reads `~/.claude.json`, beside `~/.claude`, not in it.
         '';
       };
     };
