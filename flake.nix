@@ -93,6 +93,16 @@
           touch $out
         '';
 
+        # The default file is the one Claude Code reads, with and without
+        # CLAUDE_CONFIG_DIR.
+        config-file =
+          let
+            file = settings: (evalModule pkgs settings).programs.claudeMcp.claudeCode.configFile;
+          in
+          assert file { } == "/home/t/.claude.json";
+          assert file { home.sessionVariables.CLAUDE_CONFIG_DIR = "/home/t/other"; } == "/home/t/other/.claude.json";
+          pkgs.runCommand "claude-mcp-config-file-check" { } "touch $out";
+
         # A dry run writes nothing; the same step without it writes the server.
         dry-run =
           let

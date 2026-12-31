@@ -91,13 +91,14 @@ in
       configFile = mkOption {
         type = types.str;
         default =
-          let dir = config.home.sessionVariables.CLAUDE_CONFIG_DIR or "${config.home.homeDirectory}/.claude";
+          let dir = config.home.sessionVariables.CLAUDE_CONFIG_DIR or config.home.homeDirectory;
           in "${dir}/.claude.json";
-        defaultText = lib.literalExpression ''"''${CLAUDE_CONFIG_DIR or ~/.claude}/.claude.json"'';
+        defaultText = lib.literalExpression ''"''${CLAUDE_CONFIG_DIR or ~}/.claude.json"'';
         description = ''
           Claude Code's user-scope state file, where `mcpServers` lives.
           Follows `home.sessionVariables.CLAUDE_CONFIG_DIR` when the
-          consuming config sets it, so this needs no repetition.
+          consuming config sets it, so this needs no repetition. Without it
+          Claude Code reads `~/.claude.json`, beside `~/.claude`, not in it.
         '';
       };
     };
