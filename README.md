@@ -66,7 +66,8 @@ declares now or wrote before — it records the latter under
 
 `nix flake check` runs the merge against fixtures: a hand-added server
 survives, a previously-managed server that is no longer declared is removed,
-the operation is idempotent, an absent config file is created.
+the operation is idempotent, an absent or empty config file is filled. A second
+check runs the activation step as a dry run, which must write nothing.
 
 ## Options
 

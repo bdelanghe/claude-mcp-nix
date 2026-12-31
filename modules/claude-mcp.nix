@@ -21,9 +21,10 @@ let
   # The activation for one target. Runs after writeBoundary like every other
   # merge-into-app-state script in the consuming config (claude-plugins,
   # claude-desktop): the launchers it points at must exist in the store first.
+  # `env`, because after $DRY_RUN_CMD a bare JQ=... would be read as a command.
   activationFor = { file, state, json }:
     config.lib.dag.entryAfter [ "writeBoundary" ] ''
-      JQ=${pkgs.jq}/bin/jq ${pkgs.bash}/bin/bash ${merge} \
+      $DRY_RUN_CMD ${pkgs.coreutils}/bin/env JQ=${pkgs.jq}/bin/jq ${pkgs.bash}/bin/bash ${merge} \
         ${lib.escapeShellArg file} ${lib.escapeShellArg state} ${lib.escapeShellArg json}
     '';
 

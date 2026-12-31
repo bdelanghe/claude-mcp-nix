@@ -13,6 +13,34 @@
       systems = [ "aarch64-darwin" "aarch64-linux" "x86_64-linux" ];
       forAllSystems =
         f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+
+      # The module's config under the given settings. The few home-manager
+      # options it reads are stubbed, so the checks need no home-manager input.
+      evalModule = pkgs: settings:
+        let
+          inherit (nixpkgs) lib;
+          attrs = type: lib.mkOption { type = lib.types.attrsOf type; default = { }; };
+          str = default: lib.mkOption { type = lib.types.str; inherit default; };
+        in
+        (lib.evalModules {
+          modules = [
+            self.homeManagerModules.default
+            {
+              options = {
+                lib = attrs lib.types.raw;
+                home.activation = attrs lib.types.str;
+                home.sessionVariables = attrs lib.types.str;
+                home.homeDirectory = str "/home/t";
+                xdg.stateHome = str "/home/t/.local/state";
+              };
+              config = {
+                _module.args.pkgs = pkgs;
+                lib.dag.entryAfter = _: text: text;
+              };
+            }
+            settings
+          ];
+        }).config;
     in
     {
       homeManagerModules.default = import ./modules/claude-mcp.nix;
@@ -64,6 +92,31 @@
 
           touch $out
         '';
+
+        # A dry run writes nothing; the same step without it writes the server.
+        dry-run =
+          let
+            activation = (evalModule pkgs {
+              programs.claudeMcp = {
+                enable = true;
+                servers.a.command = "x";
+                claudeCode.configFile = "cfg.json";
+                stateDir = "state";
+              };
+            }).home.activation.claudeMcpClaudeCode;
+          in
+          pkgs.runCommand "claude-mcp-dry-run-check" { nativeBuildInputs = [ pkgs.jq ]; } ''
+            echo '{"mcpServers":{}}' > cfg.json
+            cp cfg.json before.json
+            DRY_RUN_CMD=echo
+            ${activation}
+            cmp before.json cfg.json
+            [ ! -e state ]
+            DRY_RUN_CMD=
+            ${activation}
+            jq -e '.mcpServers.a.command == "x"' cfg.json
+            touch $out
+          '';
       });
     };
 }
